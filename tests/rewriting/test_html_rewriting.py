@@ -52,6 +52,9 @@ from .utils import ContentForTests
         ),
         ContentForTests(input_="<img src />"),
         ContentForTests(input_="<code>&lt;script&gt;</code>"),
+        ContentForTests(input_="<p>AT&T and R&D, Q&A</p>"),
+        ContentForTests(input_="<p>&copy 2026, x&y=1, &#65 &#x41 &#x41;</p>"),
+        ContentForTests(input_="<title>Q&A</title><p>a&b;</p>\n<p>&amp;c&d</p>"),
         ContentForTests(
             input_="<p> This is a smiley (🙂) and it html hex value (&#x1F642;) </p>"
         ),

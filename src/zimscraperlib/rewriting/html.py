@@ -203,6 +203,7 @@ class HtmlRewriter(HTMLParser):
         self.notify_js_module = notify_js_module
         self.head_insert_started = False
         self.head_insert_done = False
+        self.raw_position = 0
 
     def rewrite(self, content: str) -> RewritenHtml:
         """Rewrite HTML code passed"""
@@ -315,13 +316,26 @@ class HtmlRewriter(HTMLParser):
             return
         self.send(data)
 
+    def updatepos(self, i: int, j: int) -> int:
+        """Overwrite updatepos from HTMLParser to know where we are in rawdata"""
+        self.raw_position = super().updatepos(i, j)
+        return self.raw_position
+
+    def send_reference(self, reference: str):
+        """Send a reference, with a semicolon only if there is one in the source
+
+        HTMLParser reports the `&T` of `AT&T` the same way as a real reference
+        """
+        end = self.raw_position + len(reference)
+        self.send(reference + (";" if self.rawdata.startswith(";", end) else ""))
+
     def handle_entityref(self, name: str):
         """Overwrite handle_entityref from HTMLParser"""
-        self.send(f"&{name};")
+        self.send_reference(f"&{name}")
 
     def handle_charref(self, name: str):
         """Overwrite handle_charref from HTMLParser"""
-        self.send(f"&#{name};")
+        self.send_reference(f"&#{name}")
 
     def handle_comment(self, data: str):
         """Overwrite handle_comment from HTMLParser"""
