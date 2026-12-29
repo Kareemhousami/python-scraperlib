@@ -280,3 +280,35 @@ def test_unterminated_string_ending_in_escaped_quote():
         rewriter.rewrite(r'.test { content: "unterminated\" }')
         == r'.test { content: "unterminated\" }}'
     )
+
+
+@pytest.mark.parametrize(
+    "css, expected",
+    [
+        pytest.param(
+            '@import "http://exemple.com/a.css";',
+            '@import "../exemple.com/a.css";',
+            id="double_quotes",
+        ),
+        pytest.param(
+            "@IMPORT/* c */'/css/a.css' screen;",
+            '@IMPORT/* c */"css/a.css" screen;',
+            id="single_quotes_comment_and_media",
+        ),
+        pytest.param(
+            '@import url("/css/a.css") layer(b);',
+            '@import url("css/a.css") layer(b);',
+            id="url_function",
+        ),
+        pytest.param("@import;", "@import;", id="no_url"),
+        pytest.param('@charset "utf-8";', '@charset "utf-8";', id="other_rule"),
+    ],
+)
+def test_rewrite_import(css: str, expected: str):
+    assert (
+        CssRewriter(
+            ArticleUrlRewriter(article_url=HttpUrl("http://kiwix.org/article")),
+            base_href=None,
+        ).rewrite(css)
+        == expected
+    )

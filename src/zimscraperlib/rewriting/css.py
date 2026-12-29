@@ -198,6 +198,19 @@ class CssRewriter:
         for node in nodes:
             self._process_node(node)
 
+    def _process_import(self, prelude: Sequence[ast.Node]):
+        """Rewrite the URL of an @import rule when it is given as a string
+
+        `@import "foo.css"` is the same as `@import url("foo.css")`
+        """
+        for node in prelude:
+            if isinstance(node, ast.WhitespaceToken | ast.Comment):
+                continue
+            if isinstance(node, ast.StringToken):
+                # representation is updated when the string itself is processed
+                node.value = self.url_rewriter(node.value, self.base_href).rewriten_url
+            return
+
     def _process_node(self, node: ast.Node):
         """Process one single CSS node"""
         if isinstance(
@@ -239,6 +252,10 @@ class CssRewriter:
                     getattr(node, "arguments", []),
                 )
         elif isinstance(node, ast.AtRule):
+            if node.lower_at_keyword == "import":  # pyright: ignore[reportUnknownMemberType]
+                self._process_import(
+                    node.prelude  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+                )
             self._process_list(
                 node.prelude  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
             )
