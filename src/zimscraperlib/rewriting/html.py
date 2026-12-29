@@ -33,7 +33,7 @@ AttrNameAndValue = tuple[str, str | None]
 AttrsList = list[AttrNameAndValue]
 
 HTTP_EQUIV_REDIRECT_RE = re.compile(
-    r"^\s*(?P<interval>.*?)\s*;\s*url\s*=\s*(?P<url>.*?)\s*$"
+    r"^\s*(?P<interval>.*?)\s*;\s*url\s*=\s*(?P<url>.*?)\s*$", re.IGNORECASE
 )
 
 
@@ -782,14 +782,18 @@ def rewrite_meta_http_equiv_redirect(  # noqa: PLR0917
     if not attr_value:
         return
     http_equiv = get_attr_value_from(attrs, "http-equiv")
-    if http_equiv != "refresh":
+    if not http_equiv or http_equiv.lower() != "refresh":
         return
     if (match := HTTP_EQUIV_REDIRECT_RE.match(attr_value)) is None:
         return
+    url = match["url"]
+    if url.startswith(("'", '"')):
+        # quotes are not part of the URL, and what follows them is ignored
+        url = url[1:].split(url[0], maxsplit=1)[0]
     return (
         attr_name,
         (
             f"{match['interval']};"
-            f"url={url_rewriter(match['url'], base_href=base_href).rewriten_url}"
+            f"url={url_rewriter(url, base_href=base_href).rewriten_url}"
         ),
     )
