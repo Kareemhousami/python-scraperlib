@@ -1797,3 +1797,37 @@ def test_rewritten_url_attributes_keep_their_original(
         .content
         == expected_str
     )
+
+
+@pytest.mark.parametrize(
+    "srcset, expected",
+    [
+        pytest.param(
+            "/w=80,q=75/a.jpg 80w, /w=160,q=75/a.jpg 160w",
+            "w=80,q=75/a.jpg 80w, w=160,q=75/a.jpg 160w",
+            id="comma_in_url",
+        ),
+        pytest.param("/a,b.jpg", "a,b.jpg", id="comma_in_url_without_descriptor"),
+        pytest.param("/a.jpg, /b.jpg 2x", "a.jpg, b.jpg 2x", id="no_descriptor"),
+        pytest.param("/a.jpg 1x,/b.jpg 2x", "a.jpg 1x, b.jpg 2x", id="no_space"),
+        pytest.param(
+            "\n  /a.jpg\t1x,\n  /b.jpg\n2x,\n", "a.jpg 1x, b.jpg 2x", id="whitespace"
+        ),
+        pytest.param(
+            "data:image/png;base64,AAAA 1x, /b.jpg 2x",
+            "data:image/png;base64,AAAA 1x, b.jpg 2x",
+            id="data_url",
+        ),
+    ],
+)
+def test_rewrite_srcset(srcset: str, expected: str):
+    rewriter = HtmlRewriter(
+        ArticleUrlRewriter(article_url=HttpUrl("http://kiwix.org/article")),
+        None,
+        None,
+        None,
+    )
+    assert (
+        rewriter.rewrite(f'<img srcset="{srcset}">').content
+        == f'<img srcset="{expected}">'
+    )

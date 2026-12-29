@@ -36,6 +36,13 @@ HTTP_EQUIV_REDIRECT_RE = re.compile(
     r"^\s*(?P<interval>.*?)\s*;\s*url\s*=\s*(?P<url>.*?)\s*$"
 )
 
+# One image of a srcset: a URL without whitespace, then optional descriptors up to the
+# next comma. A comma inside the URL is part of the URL.
+SRCSET_CANDIDATE_RE = re.compile(
+    r"[ \t\n\f\r,]*(?P<url>[^ \t\n\f\r,][^ \t\n\f\r]*)"
+    r"(?P<descriptors>(?:(?<!,)[^,]*)?)"
+)
+
 
 class RewritenHtml(NamedTuple):
     """Result of rewrite operation"""
@@ -694,13 +701,12 @@ def rewrite_srcset_attribute(
     """Rewrite srcset attributes"""
     if attr_name != "srcset" or not attr_value:
         return
-    value_list = attr_value.split(",")
     new_value_list: list[str] = []
-    for value in value_list:
-        url, *other = value.strip().split(" ", maxsplit=1)
+    for candidate in SRCSET_CANDIDATE_RE.finditer(attr_value):
+        # commas at the end of the URL separate it from the next image
+        url = candidate["url"].rstrip(",")
         new_url = url_rewriter(url, base_href=base_href).rewriten_url
-        new_value = " ".join([new_url, *other])
-        new_value_list.append(new_value)
+        new_value_list.append(f"{new_url} {candidate['descriptors'].strip()}".strip())
     return (attr_name, ", ".join(new_value_list))
 
 
